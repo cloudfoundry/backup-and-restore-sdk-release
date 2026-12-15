@@ -1,7 +1,7 @@
-libpcre2/pcre2-10.49.tar.gz:
-  size: 2880625
-  object_id: e3904963-d92d-4f62-55e4-179a0c783663
-  sha: sha256:929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae
+libpcre2/pcre2-10.50.tar.gz:
+  size: 3440958
+  object_id: b34e6a4d-d849-41ab-67ab-011b51493efe
+  sha: sha256:6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d
 mariadb/mariadb-10.6.28.tar.gz:
   size: 109119525
   object_id: 7a7c0ea3-316e-40ca-483b-1d02e41c8f11
