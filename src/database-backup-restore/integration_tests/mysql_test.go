@@ -93,7 +93,7 @@ var _ = Describe("MySQL", func() {
 				It("calls mysql and mysqldump with the correct arguments", func() {
 					By("calling mysql to detect the version", func() {
 						Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
-						Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+						Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 							fmt.Sprintf("--user=%s", username),
 							fmt.Sprintf("--host=%s", host),
 							fmt.Sprintf("--port=%d", port),
@@ -101,7 +101,7 @@ var _ = Describe("MySQL", func() {
 							"--silent",
 							`--execute=SELECT VERSION()`,
 						))
-						Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+						Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					})
 
 					By("then calling dump", func() {
@@ -118,8 +118,8 @@ var _ = Describe("MySQL", func() {
 							databaseName,
 						}
 
-						Expect(fakeMysqlDump80.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakeMysqlDump80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+						Expect(argsAfterDefaultsFile(fakeMysqlDump80.Invocations()[0])).Should(ConsistOf(expectedArgs))
+						Expect(fakeMysqlDump80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					})
 
 					Expect(session).Should(gexec.Exit(0))
@@ -159,7 +159,7 @@ var _ = Describe("MySQL", func() {
 							"table3",
 						}
 
-						Expect(fakeMysqlDump80.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+						Expect(argsAfterDefaultsFile(fakeMysqlDump80.Invocations()[0])).Should(ConsistOf(expectedArgs))
 					})
 				})
 
@@ -189,7 +189,7 @@ var _ = Describe("MySQL", func() {
 					It("calls mysql and mysqldump with the correct arguments", func() {
 						By("calling mysql to detect the version", func() {
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 								fmt.Sprintf("--user=%s", username),
 								fmt.Sprintf("--host=%s", host),
 								fmt.Sprintf("--port=%d", port),
@@ -199,8 +199,7 @@ var _ = Describe("MySQL", func() {
 								"--silent",
 								`--execute=SELECT VERSION()`,
 							))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(
-								HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("then calling dump", func() {
@@ -218,7 +217,7 @@ var _ = Describe("MySQL", func() {
 								databaseName,
 							}
 
-							Expect(fakeMysqlDump80.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlDump80.Invocations()[0])).Should(ConsistOf(expectedArgs))
 						})
 					})
 				})
@@ -250,7 +249,7 @@ var _ = Describe("MySQL", func() {
 					It("calls mysql and mysqldump with the correct arguments", func() {
 						By("calling mysql to detect the version", func() {
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 								fmt.Sprintf("--user=%s", username),
 								fmt.Sprintf("--host=%s", host),
 								fmt.Sprintf("--port=%d", port),
@@ -262,8 +261,7 @@ var _ = Describe("MySQL", func() {
 								"--silent",
 								`--execute=SELECT VERSION()`,
 							))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(
-								HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("then calling dump", func() {
@@ -283,7 +281,7 @@ var _ = Describe("MySQL", func() {
 								databaseName,
 							}
 
-							Expect(fakeMysqlDump80.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlDump80.Invocations()[0])).Should(ConsistOf(expectedArgs))
 						})
 					})
 				})
@@ -291,18 +289,11 @@ var _ = Describe("MySQL", func() {
 
 			Context("when version detection fails", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillExitWith(1).WillPrintToStdErr("VERSION DETECTION FAILED!")
+					fakeMysqlClient80.WhenCalled().WillExitWith(1).WillPrintToStdErr("VERSION DETECTION FAILED!")
 				})
 
 				It("also fails", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Eventually(session).Should(gexec.Exit(1))
 					Expect(session.Err).To(gbytes.Say("VERSION DETECTION FAILED!"))
 				})
@@ -310,37 +301,23 @@ var _ = Describe("MySQL", func() {
 
 			Context("when mysqldump fails", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 8.0.38")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 8.0.38")
 					fakeMysqlDump80.WhenCalled().WillExitWith(1)
 				})
 
 				It("also fails", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Eventually(session).Should(gexec.Exit(1))
 				})
 			})
 
 			Context("when the server has an unsupported mysql major version", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 4.7.20")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 4.7.20")
 				})
 
 				It("fails because of a version mismatch", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Expect(session).Should(gexec.Exit(1))
 					Expect(string(session.Err.Contents())).Should(ContainSubstring(
 						"unsupported version of mysql: 4.7"),
@@ -349,18 +326,11 @@ var _ = Describe("MySQL", func() {
 			})
 			Context("when the server has a reviously supported mysql version", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 5.6.20")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 5.6.20")
 				})
 
 				It("fails because of a version mismatch", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Expect(session).Should(gexec.Exit(1))
 					Expect(string(session.Err.Contents())).Should(ContainSubstring(
 						"unsupported version of mysql: 5.6"),
@@ -370,18 +340,11 @@ var _ = Describe("MySQL", func() {
 
 			Context("when the server has an unsupported mysql minor version", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 5.9.20")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 5.9.20")
 				})
 
 				It("fails because of a version mismatch", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Expect(session).Should(gexec.Exit(1))
 					Expect(string(session.Err.Contents())).Should(ContainSubstring(
 						"unsupported version of mysql: 5.9"),
@@ -392,18 +355,11 @@ var _ = Describe("MySQL", func() {
 			Context("when the server has a supported mysql minor version with a different patch to the packaged utility", func() {
 				BeforeEach(func() {
 					fakeMysqlDump80.WhenCalled().WillExitWith(0)
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 8.0.666")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 8.0.666")
 				})
 
 				It("succeeds despite different patch versions", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Expect(fakeMysqlDump80.Invocations()).Should(HaveLen(1))
 					Expect(session).Should(gexec.Exit(0))
 				})
@@ -466,8 +422,8 @@ var _ = Describe("MySQL", func() {
 								`--execute=SELECT VERSION()`,
 							}
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(2))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(expectedVersionCheckArgs))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(expectedVersionCheckArgs))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("calling mysql with the correct arguments for restoring", func() {
@@ -479,9 +435,9 @@ var _ = Describe("MySQL", func() {
 								databaseName,
 							}
 
-							Expect(fakeMysqlClient80.Invocations()[1].Args()).Should(ConsistOf(expectedRestoreArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[1])).Should(ConsistOf(expectedRestoreArgs))
 							Expect(fakeMysqlClient80.Invocations()[1].Stdin()).Should(ConsistOf("SOME BACKUP SQL"))
-							Expect(fakeMysqlClient80.Invocations()[1].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient80.Invocations()[1].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("succeeding", func() {
@@ -515,7 +471,7 @@ var _ = Describe("MySQL", func() {
 					It("calls mysql with the correct arguments", func() {
 						By("calling mysql to detect the version", func() {
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(2))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 								fmt.Sprintf("--user=%s", username),
 								fmt.Sprintf("--host=%s", host),
 								fmt.Sprintf("--port=%d", port),
@@ -525,7 +481,7 @@ var _ = Describe("MySQL", func() {
 								"--silent",
 								`--execute=SELECT VERSION()`,
 							))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("then calling mysql to restore", func() {
@@ -539,7 +495,7 @@ var _ = Describe("MySQL", func() {
 								databaseName,
 							}
 
-							Expect(fakeMysqlClient80.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[1])).Should(ConsistOf(expectedArgs))
 							Expect(fakeMysqlClient80.Invocations()[1].Stdin()).Should(ConsistOf("SOME BACKUP SQL"))
 						})
 					})
@@ -572,7 +528,7 @@ var _ = Describe("MySQL", func() {
 					It("calls mysql with the correct arguments", func() {
 						By("calling mysql to detect the version", func() {
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(2))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 								fmt.Sprintf("--user=%s", username),
 								fmt.Sprintf("--host=%s", host),
 								fmt.Sprintf("--port=%d", port),
@@ -584,8 +540,7 @@ var _ = Describe("MySQL", func() {
 								"--silent",
 								`--execute=SELECT VERSION()`,
 							))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(
-								HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("then calling mysql to restore", func() {
@@ -601,7 +556,7 @@ var _ = Describe("MySQL", func() {
 								databaseName,
 							}
 
-							Expect(fakeMysqlClient80.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[1])).Should(ConsistOf(expectedArgs))
 							Expect(fakeMysqlClient80.Invocations()[1].Stdin()).Should(ConsistOf("SOME BACKUP SQL"))
 						})
 					})
@@ -610,20 +565,13 @@ var _ = Describe("MySQL", func() {
 
 			Context("when mysql fails", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 8.0.27")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 8.0.27")
 					fakeMysqlClient80.WhenCalled().WillExitWith(1)
 				})
 
 				It("also fails", func() {
 					Expect(fakeMysqlClient80.Invocations()).To(HaveLen(2))
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Eventually(session).Should(gexec.Exit(1))
 				})
 			})
@@ -685,7 +633,7 @@ var _ = Describe("MySQL", func() {
 				It("calls mysql and mysqldump with the correct arguments", func() {
 					By("calling mysql to detect the version", func() {
 						Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
-						Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(
+						Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(
 							fmt.Sprintf("--user=%s", username),
 							fmt.Sprintf("--host=%s", host),
 							fmt.Sprintf("--port=%d", port),
@@ -693,7 +641,7 @@ var _ = Describe("MySQL", func() {
 							"--silent",
 							`--execute=SELECT VERSION()`,
 						))
-						Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+						Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					})
 
 					By("then calling dump", func() {
@@ -710,8 +658,8 @@ var _ = Describe("MySQL", func() {
 							databaseName,
 						}
 
-						Expect(fakeMysqlDump84.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakeMysqlDump84.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+						Expect(argsAfterDefaultsFile(fakeMysqlDump84.Invocations()[0])).Should(ConsistOf(expectedArgs))
+						Expect(fakeMysqlDump84.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					})
 
 					Expect(session).Should(gexec.Exit(0))
@@ -751,7 +699,7 @@ var _ = Describe("MySQL", func() {
 							"table3",
 						}
 
-						Expect(fakeMysqlDump84.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+						Expect(argsAfterDefaultsFile(fakeMysqlDump84.Invocations()[0])).Should(ConsistOf(expectedArgs))
 					})
 				})
 			})
@@ -759,18 +707,11 @@ var _ = Describe("MySQL", func() {
 			Context("when the server has a supported mysql minor version with a different patch to the packaged utility", func() {
 				BeforeEach(func() {
 					fakeMysqlDump84.WhenCalled().WillExitWith(0)
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 8.4.666")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 8.4.666")
 				})
 
 				It("succeeds despite different patch versions", func() {
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Expect(fakeMysqlDump84.Invocations()).Should(HaveLen(1))
 					Expect(session).Should(gexec.Exit(0))
 				})
@@ -833,8 +774,8 @@ var _ = Describe("MySQL", func() {
 								`--execute=SELECT VERSION()`,
 							}
 							Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
-							Expect(fakeMysqlClient80.Invocations()[0].Args()).Should(ConsistOf(expectedVersionCheckArgs))
-							Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient80.Invocations()[0])).Should(ConsistOf(expectedVersionCheckArgs))
+							Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("calling mysql with the correct arguments for restoring", func() {
@@ -847,9 +788,9 @@ var _ = Describe("MySQL", func() {
 							}
 
 							Expect(fakeMysqlClient84.Invocations()).To(HaveLen(1))
-							Expect(fakeMysqlClient84.Invocations()[0].Args()).Should(ConsistOf(expectedRestoreArgs))
+							Expect(argsAfterDefaultsFile(fakeMysqlClient84.Invocations()[0])).Should(ConsistOf(expectedRestoreArgs))
 							Expect(fakeMysqlClient84.Invocations()[0].Stdin()).Should(ConsistOf("SOME BACKUP SQL"))
-							Expect(fakeMysqlClient84.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+							Expect(fakeMysqlClient84.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 						})
 
 						By("succeeding", func() {
@@ -861,21 +802,14 @@ var _ = Describe("MySQL", func() {
 
 			Context("when mysql fails", func() {
 				BeforeEach(func() {
-					fakeMysqlClient80.WhenCalledWith(
-						fmt.Sprintf("--user=%s", username),
-						fmt.Sprintf("--host=%s", host),
-						fmt.Sprintf("--port=%d", port),
-						"--skip-column-names",
-						"--silent",
-						`--execute=SELECT VERSION()`,
-					).WillPrintToStdOut("MYSQL server version 8.4.8")
+					fakeMysqlClient80.WhenCalled().WillPrintToStdOut("MYSQL server version 8.4.8")
 					fakeMysqlClient84.WhenCalled().WillExitWith(1)
 				})
 
 				It("also fails", func() {
 					Expect(fakeMysqlClient80.Invocations()).To(HaveLen(1))
 					Expect(fakeMysqlClient84.Invocations()).To(HaveLen(1))
-					Expect(fakeMysqlClient80.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(fakeMysqlClient80.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 					Eventually(session).Should(gexec.Exit(1))
 				})
 			})
@@ -961,8 +895,8 @@ var _ = Describe("MariaDB", func() {
 						databaseName,
 					}
 
-					Expect(fakeMariaDBDump.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-					Expect(fakeMariaDBDump.Invocations()[0].Env()).Should(HaveKeyWithValue("MYSQL_PWD", password))
+					Expect(argsAfterDefaultsFile(fakeMariaDBDump.Invocations()[0])).Should(ConsistOf(expectedArgs))
+					Expect(fakeMariaDBDump.Invocations()[0].Env()).ShouldNot(HaveKey("MYSQL_PWD"))
 
 					Expect(session).Should(gexec.Exit(0))
 				})
@@ -1003,7 +937,7 @@ var _ = Describe("MariaDB", func() {
 							databaseName,
 						}
 
-						Expect(fakeMariaDBDump.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+						Expect(argsAfterDefaultsFile(fakeMariaDBDump.Invocations()[0])).Should(ConsistOf(expectedArgs))
 					})
 				})
 
@@ -1047,7 +981,7 @@ var _ = Describe("MariaDB", func() {
 							databaseName,
 						}
 
-						Expect(fakeMariaDBDump.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
+						Expect(argsAfterDefaultsFile(fakeMariaDBDump.Invocations()[0])).Should(ConsistOf(expectedArgs))
 					})
 				})
 			})

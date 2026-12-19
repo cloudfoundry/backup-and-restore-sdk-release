@@ -1,7 +1,7 @@
 package mysql
 
 import (
-	"fmt"
+	"errors"
 	"log"
 
 	"strings"
@@ -27,7 +27,7 @@ func (d ServerVersionDetector) GetVersion(config config.ConnectionConfig, tempFo
 		).Run()
 
 	if err != nil {
-		return version.DatabaseServerVersion{}, fmt.Errorf(string(stderr))
+		return version.DatabaseServerVersion{}, errors.New(string(stderr))
 	}
 
 	versionString := string(stdout)

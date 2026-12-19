@@ -111,7 +111,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgClient.Invocations()).To(HaveLen(1))
 						Expect(fakePgClient.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgClient.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgClient.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("dumping the database with the correct dump binary", func() {
@@ -127,7 +127,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgDump15.Invocations()).To(HaveLen(1))
 						Expect(fakePgDump15.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgDump15.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgDump15.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("not invoking the dump binary for a different version", func() {
@@ -171,7 +171,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("calling pg_dump with the correct arguments", func() {
@@ -229,7 +229,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("exiting with a helpful error message", func() {
@@ -296,7 +296,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgClient.Invocations()).To(HaveLen(1))
 						Expect(fakePgClient.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgClient.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgClient.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("dumping the database with the correct dump binary", func() {
@@ -312,7 +312,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgDump16.Invocations()).To(HaveLen(1))
 						Expect(fakePgDump16.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgDump16.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgDump16.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("not invoking the dump binary for a different version", func() {
@@ -356,7 +356,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("calling pg_dump with the correct arguments", func() {
@@ -414,7 +414,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("exiting with a helpful error message", func() {
@@ -481,7 +481,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgClient.Invocations()).To(HaveLen(1))
 						Expect(fakePgClient.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgClient.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgClient.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("dumping the database with the correct dump binary", func() {
@@ -497,7 +497,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgDump17.Invocations()).To(HaveLen(1))
 						Expect(fakePgDump17.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgDump17.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgDump17.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("not invoking the dump binary for a different version", func() {
@@ -541,7 +541,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("calling pg_dump with the correct arguments", func() {
@@ -599,7 +599,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("exiting with a helpful error message", func() {
@@ -665,7 +665,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgClient.Invocations()).To(HaveLen(1))
 						Expect(fakePgClient.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgClient.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgClient.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("dumping the database with the correct dump binary", func() {
@@ -681,7 +681,7 @@ var _ = Describe("Postgres", func() {
 
 						Expect(fakePgDump18.Invocations()).To(HaveLen(1))
 						Expect(fakePgDump18.Invocations()[0].Args()).Should(ConsistOf(expectedArgs))
-						Expect(fakePgDump18.Invocations()[0].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+						Expect(fakePgDump18.Invocations()[0].Env()).Should(usePassFileNotEnv())
 					})
 
 					By("not invoking the dump binary for a different version", func() {
@@ -725,7 +725,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("calling pg_dump with the correct arguments", func() {
@@ -783,7 +783,7 @@ var _ = Describe("Postgres", func() {
 
 							Expect(fakePgClient.Invocations()).To(HaveLen(2))
 							Expect(fakePgClient.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-							Expect(fakePgClient.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+							Expect(fakePgClient.Invocations()[1].Env()).Should(usePassFileNotEnv())
 						})
 
 						By("exiting with a helpful error message", func() {
@@ -869,7 +869,7 @@ var _ = Describe("Postgres", func() {
 					}
 
 					Expect(fakePgRestore15.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-					Expect(fakePgRestore15.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+					Expect(fakePgRestore15.Invocations()[1].Env()).Should(usePassFileNotEnv())
 				})
 
 				It("succeeds", func() {
@@ -934,7 +934,7 @@ var _ = Describe("Postgres", func() {
 					}
 
 					Expect(fakePgRestore16.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-					Expect(fakePgRestore16.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+					Expect(fakePgRestore16.Invocations()[1].Env()).Should(usePassFileNotEnv())
 				})
 
 				It("succeeds", func() {
@@ -999,7 +999,7 @@ var _ = Describe("Postgres", func() {
 					}
 
 					Expect(fakePgRestore17.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-					Expect(fakePgRestore17.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+					Expect(fakePgRestore17.Invocations()[1].Env()).Should(usePassFileNotEnv())
 				})
 
 				It("succeeds", func() {
@@ -1063,7 +1063,7 @@ var _ = Describe("Postgres", func() {
 					}
 
 					Expect(fakePgRestore18.Invocations()[1].Args()).Should(ConsistOf(expectedArgs))
-					Expect(fakePgRestore18.Invocations()[1].Env()).Should(HaveKeyWithValue("PGPASSWORD", password))
+					Expect(fakePgRestore18.Invocations()[1].Env()).Should(usePassFileNotEnv())
 				})
 
 				It("succeeds", func() {

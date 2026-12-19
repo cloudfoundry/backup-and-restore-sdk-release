@@ -14,6 +14,7 @@ type Command struct {
 	params []string
 	env    map[string]string
 	stdin  io.Reader
+	secret *secretFile
 }
 
 func NewCommand(cmd string) Command {
@@ -21,24 +22,59 @@ func NewCommand(cmd string) Command {
 }
 
 func (c Command) WithParams(params ...string) Command {
-	return Command{cmd: c.cmd, params: append(c.params, params...), env: c.env, stdin: c.stdin}
+	c.params = append(c.params, params...)
+	return c
 }
 
 func (c Command) WithEnv(env map[string]string) Command {
-	return Command{cmd: c.cmd, params: c.params, env: env, stdin: c.stdin}
+	c.env = env
+	return c
 }
 
 func (c Command) WithStdin(stdin io.Reader) Command {
-	return Command{cmd: c.cmd, params: c.params, env: c.env, stdin: stdin}
+	c.stdin = stdin
+	return c
+}
+
+// WithSecretFileInEnv writes contents to a 0600 file on tmpfs for the duration of
+// Run and sets envVar to its path.
+func (c Command) WithSecretFileInEnv(envVar, name, contents string) Command {
+	c.secret = &secretFile{name: name, contents: contents, envVar: envVar}
+	return c
+}
+
+// WithSecretFileAsFirstParam is like WithSecretFileInEnv, but passes flag+path as
+// the first parameter.
+func (c Command) WithSecretFileAsFirstParam(flag, name, contents string) Command {
+	c.secret = &secretFile{name: name, contents: contents, flag: flag}
+	return c
 }
 
 func (c Command) Run() ([]byte, []byte, error) {
 	outb := new(bytes.Buffer)
 	errb := new(bytes.Buffer)
 
-	command := exec.Command(c.cmd, c.params...)
+	params := c.params
+	env := c.buildEnvStrings()
 
-	command.Env = c.buildEnvStrings()
+	if c.secret != nil {
+		path, dir, err := c.secret.write()
+		if err != nil {
+			return nil, nil, err
+		}
+		defer os.RemoveAll(dir)
+
+		if c.secret.envVar != "" {
+			env = append(env, fmt.Sprintf("%s=%s", c.secret.envVar, path))
+		}
+		if c.secret.flag != "" {
+			params = append([]string{c.secret.flag + path}, params...)
+		}
+	}
+
+	command := exec.Command(c.cmd, params...)
+
+	command.Env = env
 
 	command.Stdout = io.MultiWriter(outb, os.Stdout)
 	command.Stderr = io.MultiWriter(errb, os.Stderr)

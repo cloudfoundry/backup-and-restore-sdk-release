@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"fmt"
+	"strings"
 
 	"database-backup-restore/config"
 	"database-backup-restore/runner"
@@ -14,9 +15,7 @@ func NewPostgresCommand(config config.ConnectionConfig, tempFolderManager config
 		fmt.Sprintf("--port=%d", config.Port),
 	}
 
-	env := map[string]string{
-		"PGPASSWORD": config.Password,
-	}
+	env := map[string]string{}
 
 	if config.Tls != nil {
 		caCertFileName, _ := tempFolderManager.WriteTempFile(config.Tls.Cert.Ca)
@@ -39,5 +38,16 @@ func NewPostgresCommand(config config.ConnectionConfig, tempFolderManager config
 		}
 	}
 
-	return runner.NewCommand(cmd).WithParams(cmdArgs...).WithEnv(env)
+	return withPassFile(runner.NewCommand(cmd).WithParams(cmdArgs...).WithEnv(env), config.Password)
+}
+
+func withPassFile(cmd runner.Command, password string) runner.Command {
+	return cmd.WithSecretFileInEnv("PGPASSFILE", "pgpass", PassFileContents(password))
+}
+
+// PassFileContents matches any host, port, database, and user. libpq cannot read a
+// password that holds a newline from a password file.
+func PassFileContents(password string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, ":", `\:`).Replace(password)
+	return "*:*:*:*:" + escaped + "\n"
 }
