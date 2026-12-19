@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// SecretsDirEnv overrides the directory for password files, for tests and for VMs
+// SecretsDirEnv overrides the directory for secret files, for tests and for VMs
 // without the default tmpfs directories.
 const SecretsDirEnv = "DATABASE_BACKUP_RESTORE_SECRETS_DIR"
 
@@ -19,6 +19,8 @@ type secretFile struct {
 	contents string
 	envVar   string
 	flag     string
+	// paramIndex is the position of flag+path among the params; -1 puts it first.
+	paramIndex int
 }
 
 func secretsDirCandidates() []string {
@@ -37,30 +39,38 @@ func makePrivateDir() (string, error) {
 		}
 		errs = append(errs, err)
 	}
-	return "", fmt.Errorf("no tmpfs directory for the password file: %v", errs)
+	return "", fmt.Errorf("no tmpfs directory for secret files: %v", errs)
 }
 
-// write returns the file path and the private directory, which the caller must remove.
-func (s secretFile) write() (string, string, error) {
+// writeSecretFiles returns one path per secret and the private directory, which the
+// caller must remove.
+func writeSecretFiles(secrets []secretFile) ([]string, string, error) {
 	dir, err := makePrivateDir()
 	if err != nil {
-		return "", "", err
+		return nil, "", err
 	}
 
-	path := filepath.Join(dir, s.name)
+	var paths []string
+	for _, secret := range secrets {
+		path := filepath.Join(dir, secret.name)
+		if err := writePrivateFile(path, secret.contents); err != nil {
+			os.RemoveAll(dir)
+			return nil, "", err
+		}
+		paths = append(paths, path)
+	}
+
+	return paths, dir, nil
+}
+
+func writePrivateFile(path, contents string) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		os.RemoveAll(dir)
-		return "", "", err
+		return err
 	}
-	_, err = file.WriteString(s.contents)
+	_, err = file.WriteString(contents)
 	if closeErr := file.Close(); err == nil {
 		err = closeErr
 	}
-	if err != nil {
-		os.RemoveAll(dir)
-		return "", "", err
-	}
-
-	return path, dir, nil
+	return err
 }

@@ -16,10 +16,10 @@ func NewPostgresCommand(config config.ConnectionConfig, tempFolderManager config
 	}
 
 	env := map[string]string{}
+	command := runner.NewCommand(cmd).WithParams(cmdArgs...)
 
 	if config.Tls != nil {
-		caCertFileName, _ := tempFolderManager.WriteTempFile(config.Tls.Cert.Ca)
-		env["PGSSLROOTCERT"] = caCertFileName
+		command = command.WithSecretFileInEnv("PGSSLROOTCERT", "root.crt", config.Tls.Cert.Ca)
 
 		if config.Tls.SkipHostVerify {
 			env["PGSSLMODE"] = "verify-ca"
@@ -28,17 +28,15 @@ func NewPostgresCommand(config config.ConnectionConfig, tempFolderManager config
 		}
 
 		if config.Tls.Cert.Certificate != "" {
-			clientCertFileName, _ := tempFolderManager.WriteTempFile(config.Tls.Cert.Certificate)
-			env["PGSSLCERT"] = clientCertFileName
+			command = command.WithSecretFileInEnv("PGSSLCERT", "client.crt", config.Tls.Cert.Certificate)
 		}
 
 		if config.Tls.Cert.PrivateKey != "" {
-			clientKeyFileName, _ := tempFolderManager.WriteTempFile(config.Tls.Cert.PrivateKey)
-			env["PGSSLKEY"] = clientKeyFileName
+			command = command.WithSecretFileInEnv("PGSSLKEY", "client.key", config.Tls.Cert.PrivateKey)
 		}
 	}
 
-	return withPassFile(runner.NewCommand(cmd).WithParams(cmdArgs...).WithEnv(env), config.Password)
+	return withPassFile(command.WithEnv(env), config.Password)
 }
 
 func withPassFile(cmd runner.Command, password string) runner.Command {

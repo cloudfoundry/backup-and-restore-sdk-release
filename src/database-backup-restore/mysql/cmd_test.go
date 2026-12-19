@@ -35,6 +35,7 @@ var _ = Describe("defaults extra file", func() {
 /usr/bin/env > %[1]s/env
 for arg in "$@"; do echo "$arg"; done > %[1]s/args
 /bin/cat "${1#--defaults-extra-file=}" > %[1]s/defaults
+for arg in "$@"; do case "$arg" in --ssl-ca=*|--ssl-cert=*|--ssl-key=*) /bin/cat "${arg#*=}";; esac; done > %[1]s/tls
 `, outDir)), 0700)).To(Succeed())
 
 		artifact = filepath.Join(outDir, "artifact.sql")
@@ -84,6 +85,37 @@ for arg in "$@"; do echo "$arg"; done > %[1]s/args
 
 		expectDefaultsFileUsedAndRemoved()
 	})
+
+	DescribeTable("writes the TLS files to the secrets directory and removes them",
+		func(newProvider func(config.TempFolderManager) mysql.SSLOptionsProvider, verifyFlag string) {
+			connection.Tls = &config.TlsConfig{
+				Cert: config.CertTlsConfig{Ca: "CA\n", Certificate: "CERT\n", PrivateKey: "KEY\n"},
+			}
+
+			Expect(mysql.NewRestorer(connection, fakeMysql, newProvider(config.TempFolderManager{})).
+				Action(artifact)).To(Succeed())
+
+			args, err := os.ReadFile(filepath.Join(outDir, "args"))
+			Expect(err).NotTo(HaveOccurred())
+			lines := strings.Split(strings.TrimSpace(string(args)), "\n")
+			Expect(lines).To(HaveLen(10))
+			Expect(lines[0]).To(HavePrefix("--defaults-extra-file=" + secretsDir + "/"))
+			Expect(lines[1:4]).To(Equal([]string{"--user=admin", "--host=db.internal", "--port=3306"}))
+			Expect(lines[4]).To(HavePrefix("--ssl-ca=" + secretsDir + "/"))
+			Expect(lines[5]).To(HavePrefix("--ssl-cert=" + secretsDir + "/"))
+			Expect(lines[6]).To(HavePrefix("--ssl-key=" + secretsDir + "/"))
+			Expect(lines[7:]).To(Equal([]string{verifyFlag, "-v", "bosh"}))
+
+			Expect(os.ReadFile(filepath.Join(outDir, "tls"))).To(Equal([]byte("CA\nCERT\nKEY\n")))
+			Expect(os.ReadDir(secretsDir)).To(BeEmpty())
+		},
+		Entry("default provider", func(m config.TempFolderManager) mysql.SSLOptionsProvider {
+			return mysql.NewDefaultSSLProvider(m)
+		}, "--ssl-mode=VERIFY_IDENTITY"),
+		Entry("legacy provider", func(m config.TempFolderManager) mysql.SSLOptionsProvider {
+			return mysql.NewLegacySSLOptionsProvider(m)
+		}, "--ssl-verify-server-cert"),
+	)
 
 	DescribeTable("escapes the password",
 		func(password, value string) {

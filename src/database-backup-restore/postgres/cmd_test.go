@@ -32,6 +32,7 @@ var _ = Describe("password file", func() {
 		Expect(os.WriteFile(fakePsql, []byte(fmt.Sprintf(`#!/bin/sh
 /usr/bin/env > %[1]s/env
 /bin/cat "$PGPASSFILE" > %[1]s/passfile
+for f in "$PGSSLROOTCERT" "$PGSSLCERT" "$PGSSLKEY"; do [ -n "$f" ] && /bin/cat "$f"; done > %[1]s/tls
 echo " PostgreSQL 15.6 on x86_64-pc-linux-gnu"
 `, outDir)), 0700)).To(Succeed())
 
@@ -79,6 +80,26 @@ echo " PostgreSQL 15.6 on x86_64-pc-linux-gnu"
 		Expect(err).NotTo(HaveOccurred())
 
 		expectPassFileUsedAndRemoved()
+	})
+
+	It("writes the TLS files next to the password file and removes them", func() {
+		connection.Tls = &config.TlsConfig{
+			Cert: config.CertTlsConfig{Ca: "CA\n", Certificate: "CERT\n", PrivateKey: "KEY\n"},
+		}
+
+		_, err := postgres.NewTableChecker(connection, fakePsql).FindMissingTables(nil)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = postgres.NewServerVersionDetector(fakePsql).GetVersion(connection, config.TempFolderManager{})
+		Expect(err).NotTo(HaveOccurred())
+
+		env, err := os.ReadFile(filepath.Join(outDir, "env"))
+		Expect(err).NotTo(HaveOccurred())
+		for _, name := range []string{"PGSSLROOTCERT", "PGSSLCERT", "PGSSLKEY"} {
+			Expect(string(env)).To(MatchRegexp(`(?m)^%s=%s/database-backup-restore-\d+/[a-z.]+$`, name, secretsDir))
+		}
+		Expect(string(env)).To(ContainSubstring("PGSSLMODE=verify-full"))
+		Expect(os.ReadFile(filepath.Join(outDir, "tls"))).To(Equal([]byte("CA\nCERT\nKEY\n")))
+		Expect(os.ReadDir(secretsDir)).To(BeEmpty())
 	})
 
 	DescribeTable("escapes the password",

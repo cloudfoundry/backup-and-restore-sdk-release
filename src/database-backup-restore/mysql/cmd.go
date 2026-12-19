@@ -15,11 +15,10 @@ func NewMysqlCommand(config config.ConnectionConfig, cmd string, sslOptionsProvi
 		fmt.Sprintf("--port=%d", config.Port),
 	}
 
-	cmdArgs = append(cmdArgs, sslOptionsProvider.BuildSSLParams(config.Tls)...)
+	command := sslOptionsProvider.AddSSLParams(runner.NewCommand(cmd).WithParams(cmdArgs...), config.Tls)
 
 	// mysql and mysqldump accept --defaults-extra-file only as the first argument.
-	return runner.NewCommand(cmd).
-		WithParams(cmdArgs...).
+	return command.
 		WithEnv(map[string]string{}).
 		WithSecretFileAsFirstParam("--defaults-extra-file=", "my.cnf", DefaultsFileContents(config.Password))
 }

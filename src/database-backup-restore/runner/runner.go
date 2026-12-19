@@ -10,11 +10,11 @@ import (
 )
 
 type Command struct {
-	cmd    string
-	params []string
-	env    map[string]string
-	stdin  io.Reader
-	secret *secretFile
+	cmd     string
+	params  []string
+	env     map[string]string
+	stdin   io.Reader
+	secrets []secretFile
 }
 
 func NewCommand(cmd string) Command {
@@ -37,16 +37,25 @@ func (c Command) WithStdin(stdin io.Reader) Command {
 }
 
 // WithSecretFileInEnv writes contents to a 0600 file on tmpfs for the duration of
-// Run and sets envVar to its path.
+// Run and sets envVar to its path. All secret files of a command share one 0700 dir.
 func (c Command) WithSecretFileInEnv(envVar, name, contents string) Command {
-	c.secret = &secretFile{name: name, contents: contents, envVar: envVar}
-	return c
+	return c.withSecret(secretFile{name: name, contents: contents, envVar: envVar})
 }
 
 // WithSecretFileAsFirstParam is like WithSecretFileInEnv, but passes flag+path as
 // the first parameter.
 func (c Command) WithSecretFileAsFirstParam(flag, name, contents string) Command {
-	c.secret = &secretFile{name: name, contents: contents, flag: flag}
+	return c.withSecret(secretFile{name: name, contents: contents, flag: flag, paramIndex: -1})
+}
+
+// WithSecretFileAsParam is like WithSecretFileInEnv, but passes flag+path after the
+// params added so far.
+func (c Command) WithSecretFileAsParam(flag, name, contents string) Command {
+	return c.withSecret(secretFile{name: name, contents: contents, flag: flag, paramIndex: len(c.params)})
+}
+
+func (c Command) withSecret(secret secretFile) Command {
+	c.secrets = append(append([]secretFile{}, c.secrets...), secret)
 	return c
 }
 
@@ -57,19 +66,16 @@ func (c Command) Run() ([]byte, []byte, error) {
 	params := c.params
 	env := c.buildEnvStrings()
 
-	if c.secret != nil {
-		path, dir, err := c.secret.write()
+	if len(c.secrets) > 0 {
+		paths, dir, err := writeSecretFiles(c.secrets)
 		if err != nil {
 			return nil, nil, err
 		}
 		defer os.RemoveAll(dir)
 
-		if c.secret.envVar != "" {
-			env = append(env, fmt.Sprintf("%s=%s", c.secret.envVar, path))
-		}
-		if c.secret.flag != "" {
-			params = append([]string{c.secret.flag + path}, params...)
-		}
+		var secretEnv []string
+		params, secretEnv = c.withSecretPaths(paths)
+		env = append(env, secretEnv...)
 	}
 
 	command := exec.Command(c.cmd, params...)
@@ -83,6 +89,30 @@ func (c Command) Run() ([]byte, []byte, error) {
 	err := command.Run()
 
 	return outb.Bytes(), errb.Bytes(), err
+}
+
+func (c Command) withSecretPaths(paths []string) ([]string, []string) {
+	var first, env []string
+	byIndex := map[int][]string{}
+	for i, secret := range c.secrets {
+		switch {
+		case secret.envVar != "":
+			env = append(env, fmt.Sprintf("%s=%s", secret.envVar, paths[i]))
+		case secret.paramIndex < 0:
+			first = append(first, secret.flag+paths[i])
+		default:
+			byIndex[secret.paramIndex] = append(byIndex[secret.paramIndex], secret.flag+paths[i])
+		}
+	}
+
+	params := first
+	for i := 0; i <= len(c.params); i++ {
+		params = append(params, byIndex[i]...)
+		if i < len(c.params) {
+			params = append(params, c.params[i])
+		}
+	}
+	return params, env
 }
 
 func (c Command) buildEnvStrings() []string {

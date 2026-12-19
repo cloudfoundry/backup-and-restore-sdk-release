@@ -111,6 +111,40 @@ var _ = Describe("Command with a secret file", func() {
 		Expect(filepath.Dir(path)).NotTo(BeAnExistingFile())
 	})
 
+	It("puts several secret files in one private directory, each param where it was added", func() {
+		done := runInBackground(NewCommand(blockingChild(outDir)).
+			WithParams("--user=admin").
+			WithSecretFileAsParam("--ssl-ca=", "ca.pem", "CA").
+			WithSecretFileInEnv("KEYFILE", "client.key", "KEY").
+			WithParams("--verbose").
+			WithSecretFileAsFirstParam("--defaults-extra-file=", "my.cnf", "[client]\n"))
+
+		args := readLines(filepath.Join(outDir, "args"))
+		Expect(args).To(HaveLen(4))
+		Expect(args[0]).To(HavePrefix("--defaults-extra-file="))
+		Expect(args[1]).To(Equal("--user=admin"))
+		Expect(args[2]).To(HavePrefix("--ssl-ca="))
+		Expect(args[3]).To(Equal("--verbose"))
+
+		var keyPath string
+		for _, line := range readLines(filepath.Join(outDir, "env")) {
+			if strings.HasPrefix(line, "KEYFILE=") {
+				keyPath = strings.TrimPrefix(line, "KEYFILE=")
+			}
+		}
+		defaultsPath := strings.TrimPrefix(args[0], "--defaults-extra-file=")
+		caPath := strings.TrimPrefix(args[2], "--ssl-ca=")
+
+		expectPrivateFile(defaultsPath, "[client]\n")
+		expectPrivateFile(caPath, "CA")
+		expectPrivateFile(keyPath, "KEY")
+		Expect(filepath.Dir(caPath)).To(Equal(filepath.Dir(defaultsPath)))
+		Expect(filepath.Dir(keyPath)).To(Equal(filepath.Dir(defaultsPath)))
+
+		release(done)
+		Expect(os.ReadDir(secretsDir)).To(BeEmpty())
+	})
+
 	It("removes the directory when the child fails", func() {
 		_, _, err := NewCommand("/bin/sh").
 			WithParams("-c", "exit 3").
@@ -126,7 +160,7 @@ var _ = Describe("Command with a secret file", func() {
 		_, _, err := NewCommand(blockingChild(outDir)).
 			WithSecretFileInEnv("PASSFILE", "pass", "s3cret").Run()
 
-		Expect(err).To(MatchError(ContainSubstring("no tmpfs directory for the password file")))
+		Expect(err).To(MatchError(ContainSubstring("no tmpfs directory for secret files")))
 		Expect(filepath.Join(outDir, "env")).NotTo(BeAnExistingFile())
 	})
 
