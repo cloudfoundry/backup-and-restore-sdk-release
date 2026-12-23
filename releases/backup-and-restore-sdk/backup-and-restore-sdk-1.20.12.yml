@@ -1,0 +1,117 @@
+name: backup-and-restore-sdk
+version: 1.20.12
+commit_hash: 8f0b975eb
+uncommitted_changes: false
+jobs:
+- name: azure-blobstore-backup-restorer
+  version: f88fccebfb6347564f17c7b5f59d89681b3dbb18e172562de88f112577d0aebc
+  fingerprint: f88fccebfb6347564f17c7b5f59d89681b3dbb18e172562de88f112577d0aebc
+  sha1: sha256:8cbb25b5a9290963c61270ab65968c0e1ba1b748bd4282e1b4cf375e95442337
+  packages:
+  - azure-blobstore-backup-restorer
+- name: database-backup-restorer
+  version: 4e2c7644bd08b2b001cb2a739de0922de6522aedc9fe1450d6e882b9b1a18cca
+  fingerprint: 4e2c7644bd08b2b001cb2a739de0922de6522aedc9fe1450d6e882b9b1a18cca
+  sha1: sha256:d6bc30d32acf78734757e75f1e52877f8770994c5c066e1aa5f355f2e59f2fff
+  packages:
+  - database-backup-restorer
+  - database-backup-restorer-postgres-15
+  - database-backup-restorer-postgres-16
+  - database-backup-restorer-postgres-17
+  - database-backup-restorer-postgres-18
+  - database-backup-restorer-mariadb
+  - database-backup-restorer-mysql-8.0
+  - database-backup-restorer-mysql-8.4
+- name: gcs-blobstore-backup-restorer
+  version: e1dbf2608c7c2eebb5cc2a2f6b4a3499ed423f24f28337a125dce15df42e5bef
+  fingerprint: e1dbf2608c7c2eebb5cc2a2f6b4a3499ed423f24f28337a125dce15df42e5bef
+  sha1: sha256:4f5630350240e0402917ff0afc5bef2c0a19b76cd20b24efce44629f20bfae2c
+  packages:
+  - gcs-blobstore-backup-restorer
+- name: s3-unversioned-blobstore-backup-restorer
+  version: 93bbadecdc56cb2cf8d577159dca3e9c813956936d0c80211b98c99ab9aaa59c
+  fingerprint: 93bbadecdc56cb2cf8d577159dca3e9c813956936d0c80211b98c99ab9aaa59c
+  sha1: sha256:56725d4007a22dd4da1048cdbefe9fd4a02b77f49af1d711d70fad6320f0c676
+  packages:
+  - s3-blobstore-backup-restorer
+- name: s3-versioned-blobstore-backup-restorer
+  version: ac5b9c179835f9d0a0d064dbde502d2ef891dd77bdeb89f16fe78b6394b1ee51
+  fingerprint: ac5b9c179835f9d0a0d064dbde502d2ef891dd77bdeb89f16fe78b6394b1ee51
+  sha1: sha256:f4c98bdf199721552568ce7b2fecead128d6b42ab7e39ab56903dfc707eea827
+  packages:
+  - s3-blobstore-backup-restorer
+packages:
+- name: azure-blobstore-backup-restorer
+  version: 46466b16d7a1a6ca52e6670be51fc2ec63ef2d17f37293b72467c976f182f47d
+  fingerprint: 46466b16d7a1a6ca52e6670be51fc2ec63ef2d17f37293b72467c976f182f47d
+  sha1: sha256:8296b00add5d291a1f4d1626fb7405ae70174efcae69de1671b1cc04517d27b6
+  dependencies:
+  - golang-1-linux
+- name: database-backup-restorer
+  version: 693c65b405fd90b74e21921efc88b5b9a8acafc319fd552d944d0927db305849
+  fingerprint: 693c65b405fd90b74e21921efc88b5b9a8acafc319fd552d944d0927db305849
+  sha1: sha256:6dc3dec23e508a1880b99be5bdef692fb23d88b40bc4e010fff601ad301e311b
+  dependencies:
+  - golang-1-linux
+- name: database-backup-restorer-mariadb
+  version: a8e854d9bb9e1e7782f1dfe5a7167f8942e224f899e17bed6be2c46ea0c8b62d
+  fingerprint: a8e854d9bb9e1e7782f1dfe5a7167f8942e224f899e17bed6be2c46ea0c8b62d
+  sha1: sha256:e8387e4b4924b5a06b0caa0d22eb2e4b16300833ac8899a2528e0d8683b7b1a1
+  dependencies:
+  - libpcre2
+- name: database-backup-restorer-mysql-8.0
+  version: 32b6f70d46590203f6410742a1c4b994968d837d836c1355b4b2395b80c37c8a
+  fingerprint: 32b6f70d46590203f6410742a1c4b994968d837d836c1355b4b2395b80c37c8a
+  sha1: sha256:49d4bab5a39a3ab9a44c8cd923a71b440a7f5d5a920b329bbb2e0f0b01878e63
+  dependencies: []
+- name: database-backup-restorer-mysql-8.4
+  version: 4e292d5e8ba29d77c1c258629d1664ae4a7e136482a15f6fad87bd5debd2700e
+  fingerprint: 4e292d5e8ba29d77c1c258629d1664ae4a7e136482a15f6fad87bd5debd2700e
+  sha1: sha256:42aa7d0690916a44edb967cc1550e203125ac488e490a0d988b7ee9a53a11518
+  dependencies: []
+- name: database-backup-restorer-postgres-15
+  version: 5fb87db26d93150d32fcc34793872b2f9505a372fb9795510dfa8b5d10bdb365
+  fingerprint: 5fb87db26d93150d32fcc34793872b2f9505a372fb9795510dfa8b5d10bdb365
+  sha1: sha256:1e52b39bd3cee5e9d337db4f285a2b9b1892c597bbd071bc0d9fc68cd921c2bd
+  dependencies: []
+- name: database-backup-restorer-postgres-16
+  version: 3bccbf1643fb08c74626dfa21841e072f31b2beaf71621f248c92a0d26fddbd3
+  fingerprint: 3bccbf1643fb08c74626dfa21841e072f31b2beaf71621f248c92a0d26fddbd3
+  sha1: sha256:4bf10d2be237c134888389cfa0b0c01b01ab8e23df037b234f597f0152150821
+  dependencies: []
+- name: database-backup-restorer-postgres-17
+  version: dfac6541eba4adb544e11859a160a8b666c595d503f4dd8dc8f80470c40a04d4
+  fingerprint: dfac6541eba4adb544e11859a160a8b666c595d503f4dd8dc8f80470c40a04d4
+  sha1: sha256:9f7fe4b552b7a9f7355762f17c347f5d7f94740a1f225dc53a5077e4e4fc1364
+  dependencies: []
+- name: database-backup-restorer-postgres-18
+  version: a43d35f94ba18f5c844f717f597a1aedd6c216c95bb0698e35f5df7e231f9500
+  fingerprint: a43d35f94ba18f5c844f717f597a1aedd6c216c95bb0698e35f5df7e231f9500
+  sha1: sha256:1b1890ca64c7a118dec6f6b29423cea9b2278ac9ab8f447bfa681f38737f68e3
+  dependencies: []
+- name: gcs-blobstore-backup-restorer
+  version: cd8c0d8e953a83bccb7fd0cee5a5369d9611afd69495f20a9ae87a560b79ab9e
+  fingerprint: cd8c0d8e953a83bccb7fd0cee5a5369d9611afd69495f20a9ae87a560b79ab9e
+  sha1: sha256:0b606b86d7eb118cf62395dbd5366bc6575cee061e7f77e0c1e57308cf918bce
+  dependencies:
+  - golang-1-linux
+- name: golang-1-linux
+  version: a4b9691a812fb7d4d176d4e4f8c781a9eb2184b10c63cb78d6ad113ade19d2dc
+  fingerprint: a4b9691a812fb7d4d176d4e4f8c781a9eb2184b10c63cb78d6ad113ade19d2dc
+  sha1: sha256:ea489c35e1657d92b45f3f2419e192afab05b7ee0fbbef9a02bd569350fa9f82
+  dependencies: []
+- name: libpcre2
+  version: 0f2a0e52044ba01aada1e212b3dc28c8ba4bed50bef95df4e645e6ff159cce58
+  fingerprint: 0f2a0e52044ba01aada1e212b3dc28c8ba4bed50bef95df4e645e6ff159cce58
+  sha1: sha256:274e4e5fcf67dc6f15c2340de7986c0d5411bdedec577643c56f5a5d67933810
+  dependencies: []
+- name: s3-blobstore-backup-restorer
+  version: f7ad0e2a35eafc392a0f2b93dffec401503d6175c863e00de2f2ec9f5970c09b
+  fingerprint: f7ad0e2a35eafc392a0f2b93dffec401503d6175c863e00de2f2ec9f5970c09b
+  sha1: sha256:9e99b43b64f43603287c1ceb29043afc7825f0f8ce0d1b0c98e2ff9a65d19a45
+  dependencies:
+  - golang-1-linux
+license:
+  version: de99d82e62206a72c9e0b838fa79b9b67a7b1cef5b82eaf5037fba3bc6117c21
+  fingerprint: de99d82e62206a72c9e0b838fa79b9b67a7b1cef5b82eaf5037fba3bc6117c21
+  sha1: sha256:66daaae31d1a514da5aee35f036f063a5c76f4719d0e7c4bd0f0531bb7112100
