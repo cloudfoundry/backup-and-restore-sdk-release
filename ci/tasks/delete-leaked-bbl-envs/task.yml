@@ -1,0 +1,14 @@
+---
+platform: linux
+
+inputs:
+- name: backup-and-restore-sdk-release-ci
+
+params:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_ROLE_ARN:
+  AWS_REGION:
+
+run:
+  path: backup-and-restore-sdk-release-ci/ci/tasks/delete-leaked-bbl-envs/task.sh

@@ -39,6 +39,22 @@ resource "aws_iam_role_policy" "flow_logs" {
 }
 EOF
 
+  # bbl leaves these untagged. delete-leaked-bbl-envs finds them by EnvID.
+  cat > terraform/env-id-tags_override.tf <<'EOF'
+resource "aws_eip" "jumpbox_eip" {
+  tags = {
+    Name  = "${var.env_id}-jumpbox"
+    EnvID = var.env_id
+  }
+}
+
+resource "aws_kms_key" "kms_key" {
+  tags = {
+    EnvID = var.env_id
+  }
+}
+EOF
+
   # With BBL_AWS_ASSUME_ROLE, bbl makes both create-env and the director's
   # CPI assume the pipeline role. create-env runs here with the IAM user's
   # keys and needs it. The director runs as DIRECTOR_INSTANCE_PROFILE, which
