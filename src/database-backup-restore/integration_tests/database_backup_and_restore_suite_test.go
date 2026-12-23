@@ -17,13 +17,17 @@
 package integration_tests
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"database-backup-restore/runner"
 
 	. "github.com/onsi/ginkgo/v2"
 
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/gexec"
+	"github.com/onsi/gomega/types"
 	"github.com/pivotal-cf-experimental/go-binmock"
 )
 
@@ -34,6 +38,7 @@ func TestDatabaseBackupAndRestore(t *testing.T) {
 
 var compiledSDKPath string
 var envVars map[string]string
+var secretsDir string
 
 var fakePgDump15 *binmock.Mock
 var fakePgDump16 *binmock.Mock
@@ -77,7 +82,9 @@ var _ = BeforeSuite(func() {
 })
 
 var _ = BeforeEach(func() {
+	secretsDir = GinkgoT().TempDir()
 	envVars = map[string]string{
+		runner.SecretsDirEnv:    secretsDir,
 		"PG_CLIENT_PATH":        "non-existent",
 		"PG_DUMP_15_PATH":       "non-existent",
 		"PG_DUMP_16_PATH":       "non-existent",
@@ -97,3 +104,19 @@ var _ = BeforeEach(func() {
 })
 
 var _ = AfterSuite(gexec.CleanupBuildArtifacts)
+
+// The SDK has exited when these run, so the password file must be gone.
+func usePassFileNotEnv() types.GomegaMatcher {
+	return And(
+		Not(HaveKey("PGPASSWORD")),
+		HaveKeyWithValue("PGPASSFILE", And(HavePrefix(secretsDir+"/"), Not(BeAnExistingFile()))),
+	)
+}
+
+func argsAfterDefaultsFile(invocation binmock.Invocation) []string {
+	args := invocation.Args()
+	ExpectWithOffset(1, args).NotTo(BeEmpty())
+	path := strings.TrimPrefix(args[0], "--defaults-extra-file=")
+	ExpectWithOffset(1, path).To(And(HavePrefix(secretsDir+"/"), Not(BeAnExistingFile())))
+	return args[1:]
+}

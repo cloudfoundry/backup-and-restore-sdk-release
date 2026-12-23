@@ -4,10 +4,11 @@ import (
 	"strings"
 
 	"database-backup-restore/config"
+	"database-backup-restore/runner"
 )
 
 type SSLOptionsProvider interface {
-	BuildSSLParams(*config.TlsConfig) []string
+	AddSSLParams(runner.Command, *config.TlsConfig) runner.Command
 }
 
 type LegacySSLOptionsProvider struct {
@@ -20,26 +21,22 @@ func NewLegacySSLOptionsProvider(tempFolderManager config.TempFolderManager) Leg
 	}
 }
 
-func (p LegacySSLOptionsProvider) BuildSSLParams(config *config.TlsConfig) []string {
-	var cmdArgs []string
+func (p LegacySSLOptionsProvider) AddSSLParams(cmd runner.Command, config *config.TlsConfig) runner.Command {
 	if config != nil {
-		caFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.Ca)
-		cmdArgs = append(cmdArgs, "--ssl-ca="+caFileName)
+		cmd = cmd.WithSecretFileAsParam("--ssl-ca=", "ca.pem", config.Cert.Ca)
 		if config.Cert.Certificate != "" {
-			certFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.Certificate)
-			cmdArgs = append(cmdArgs, "--ssl-cert="+certFileName)
+			cmd = cmd.WithSecretFileAsParam("--ssl-cert=", "client-cert.pem", config.Cert.Certificate)
 		}
 		if config.Cert.PrivateKey != "" {
-			clientKeyFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.PrivateKey)
-			cmdArgs = append(cmdArgs, "--ssl-key="+clientKeyFileName)
+			cmd = cmd.WithSecretFileAsParam("--ssl-key=", "client-key.pem", config.Cert.PrivateKey)
 		}
 		if !config.SkipHostVerify {
-			cmdArgs = append(cmdArgs, "--ssl-verify-server-cert")
+			cmd = cmd.WithParams("--ssl-verify-server-cert")
 		}
 	} else {
-		cmdArgs = append(cmdArgs, "--ssl-cipher="+supportedCipherList())
+		cmd = cmd.WithParams("--ssl-cipher=" + supportedCipherList())
 	}
-	return cmdArgs
+	return cmd
 }
 
 type DefaultSSLOptionsProvider struct {
@@ -52,26 +49,22 @@ func NewDefaultSSLProvider(tempFolderManager config.TempFolderManager) DefaultSS
 	}
 }
 
-func (p DefaultSSLOptionsProvider) BuildSSLParams(config *config.TlsConfig) []string {
-	var cmdArgs []string
+func (p DefaultSSLOptionsProvider) AddSSLParams(cmd runner.Command, config *config.TlsConfig) runner.Command {
 	if config != nil {
-		caFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.Ca)
-		cmdArgs = append(cmdArgs, "--ssl-ca="+caFileName)
+		cmd = cmd.WithSecretFileAsParam("--ssl-ca=", "ca.pem", config.Cert.Ca)
 		if config.Cert.Certificate != "" {
-			clientCertFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.Certificate)
-			cmdArgs = append(cmdArgs, "--ssl-cert="+clientCertFileName)
+			cmd = cmd.WithSecretFileAsParam("--ssl-cert=", "client-cert.pem", config.Cert.Certificate)
 		}
 		if config.Cert.PrivateKey != "" {
-			clientKeyFileName, _ := p.tempFolderManager.WriteTempFile(config.Cert.PrivateKey)
-			cmdArgs = append(cmdArgs, "--ssl-key="+clientKeyFileName)
+			cmd = cmd.WithSecretFileAsParam("--ssl-key=", "client-key.pem", config.Cert.PrivateKey)
 		}
 		if config.SkipHostVerify {
-			cmdArgs = append(cmdArgs, "--ssl-mode=VERIFY_CA")
+			cmd = cmd.WithParams("--ssl-mode=VERIFY_CA")
 		} else {
-			cmdArgs = append(cmdArgs, "--ssl-mode=VERIFY_IDENTITY")
+			cmd = cmd.WithParams("--ssl-mode=VERIFY_IDENTITY")
 		}
 	}
-	return cmdArgs
+	return cmd
 }
 
 func supportedCipherList() string {
