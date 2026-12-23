@@ -280,10 +280,10 @@ resources:
 
 - name: golang-release
   type: git
-  icon: tag
+  icon: github
   source:
     uri: https://github.com/cloudfoundry/bosh-package-golang-release.git
-    tag_filter: v*
+    branch: main
 
 - name: golang-release-image
   type: registry-image
