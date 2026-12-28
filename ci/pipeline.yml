@@ -309,6 +309,11 @@ resources:
   source:
     interval: 168h
 
+- name: every-day
+  type: time
+  source:
+    interval: 24h
+
 #! Upstream sources bump-packages bumps.
 - name: mariadb-10-6-blob
   type: http
@@ -763,7 +768,7 @@ jobs:
       action: destroy
 
 - name: system-tests-s3-iam-instance-profile
-  serial: true
+  serial_groups: [bbl-aws]
   plan:
   - in_parallel:
     - get: backup-and-restore-sdk-release-ci
@@ -811,6 +816,21 @@ jobs:
     image: cf-deployment-concourse-tasks-image
     file: backup-and-restore-sdk-release-ci/ci/tasks/bbl-down-aws/task.yml
     params: *bbl_aws_params
+
+- name: delete-leaked-bbl-envs
+  serial_groups: [bbl-aws]
+  plan:
+  - in_parallel:
+    - get: every-day
+      trigger: true
+    - get: backup-and-restore-sdk-release-ci
+    - get: docker-cpi-image
+  - task: delete-leaked-bbl-envs
+    image: docker-cpi-image
+    file: backup-and-restore-sdk-release-ci/ci/tasks/delete-leaked-bbl-envs/task.yml
+    params:
+      AWS_REGION: *aws-region
+      <<: *AWS_ACCESS
 
 - name: release-fan-in
   serial: true
